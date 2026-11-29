@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+
+<title>Fullscreen No Zero Clock</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+  color: #ffffff;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Arial, Helvetica, sans-serif;
+  cursor: pointer;
+  user-select: none;
+}
+
+#clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: min(18vw, 45vh);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+#period {
+  font-size: 0.25em;
+  font-weight: normal;
+  margin-left: 0.3em;
+}
+
+#hint {
+  position: fixed;
+  bottom: 20px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #777;
+  font-size: 13px;
+  pointer-events: none;
+  animation: hideHint 5s forwards;
+}
+
+@keyframes hideHint {
+  0%, 60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="clock">
+  <span id="time"></span>
+  <span id="period"></span>
+</div>
+
+<div id="hint">Tap anywhere for fullscreen</div>
+
+<script>
+function updateClock() {
+  const now = new Date();
+
+  // 12-hour format without leading zeros
+  const hours = now.getHours() % 12 || 12;
+  const minutes = now.getMinutes();
+  const seconds = now.getSeconds();
+
+  // Lowercase am and pm
+  const period = now.getHours() >= 12
+    ? "pm"
+    : "am";
+
+  document.getElementById("time").textContent =
+    `${hours}:${minutes}:${seconds}`;
+
+  document.getElementById("period").textContent =
+    period;
+}
+
+// Start clock
+updateClock();
+setInterval(updateClock, 100);
+
+// Toggle fullscreen
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    } else if (document.documentElement.webkitRequestFullscreen) {
+      document.documentElement.webkitRequestFullscreen();
+    }
+  } catch (error) {
+    console.log("Fullscreen unavailable:", error);
+  }
+}
+
+document.addEventListener("click", toggleFullscreen);
+
+// Keep screen awake when supported
+let wakeLock = null;
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator) {
+      wakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch (error) {
+    console.log("Wake lock unavailable:", error);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    keepAwake();
+  }
+});
+
+keepAwake();
+</script>
+
+</body>
+</html>
