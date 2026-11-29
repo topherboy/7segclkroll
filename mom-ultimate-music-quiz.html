@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mom's Ultimate Music Exam</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: system-ui, sans-serif;
+  color: #39234f;
+  background: linear-gradient(135deg,#fbcfe8,#c4b5fd);
+  padding: 20px;
+  transition: background .5s;
+}
+main {
+  max-width: 680px;
+  margin: auto;
+  text-align: center;
+}
+.panel {
+  background: #ffffff88;
+  padding: 22px;
+  border-radius: 24px;
+  box-shadow: 0 8px 30px #39234f15;
+}
+button {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  border: 1px solid white;
+  border-radius: 14px;
+  background: linear-gradient(120deg,#fff,#ffffff88);
+  color: #39234f;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  transform: scale(1.015);
+}
+button.correct {
+  background: linear-gradient(120deg,#bbf7d0,#86efac);
+}
+button.wrong {
+  background: linear-gradient(120deg,#fecaca,#fda4af);
+}
+.next {
+  font-weight: bold;
+  background: linear-gradient(120deg,#f9a8d4,#c4b5fd);
+}
+.track {
+  height: 10px;
+  background: #ffffff88;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: linear-gradient(90deg,#ec4899,#8b5cf6);
+  transition: width .4s;
+}
+.heart {
+  position: fixed;
+  bottom: 0;
+  pointer-events: none;
+  font-size: 32px;
+  animation: float 2.5s ease-out forwards;
+}
+@keyframes float {
+  to {
+    transform: translateY(-90vh) rotate(40deg);
+    opacity: 0;
+  }
+}
+.hot {
+  color: #be185d;
+  font-size: 22px;
+  font-weight: bold;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  50% { transform: scale(1.06); }
+}
+</style>
+</head>
+<body>
+<main>
+  <div style="font-size:40px">🐓💚💜🎸😍</div>
+  <h1>Mom's Mandatory Music Exam</h1>
+  <p>150 questions • 6 rounds • Maximum Mom cringe</p>
+  <div class="panel" id="quiz"></div>
+</main>
+<script>
+const quiz = document.getElementById("quiz");
+
+const bands = [
+["🐓 Celldweller","Klayton",
+"Switchback","Frozen","Own Little World",
+"The Last Firstborn","Birthright","Symbiont",
+"Afraid This Time","I Believe You",
+"Wish Upon a Blackstar","End of an Empire","Satellites"],
+
+["🤘 Metallica","James Hetfield",
+"Enter Sandman","One","Nothing Else Matters",
+"Fade to Black","The Unforgiven","Seek & Destroy",
+"For Whom the Bell Tolls","Master of Puppets",
+"Ride the Lightning","Death Magnetic","72 Seasons"],
+
+["💚 Billie Joe Armstrong / Green Day","Billie Joe Armstrong",
+"Basket Case","Holiday","Longview","Brain Stew",
+"Minority","21 Guns","American Idiot",
+"Boulevard of Broken Dreams","Dookie","Nimrod","Saviors"],
+
+["💜 Matt Bellamy / Muse","Matt Bellamy",
+"Starlight","Hysteria","Madness","Uprising",
+"Plug In Baby","Bliss","Panic Station",
+"Undisclosed Desires","Absolution",
+"The Resistance","Simulation Theory"],
+
+["🔥 Breaking Benjamin","Benjamin Burnley",
+"The Diary of Jane","Breath","So Cold",
+"Failure","Angels Fall","Ashes of Eden",
+"I Will Not Bow","Until the End",
+"Phobia","Ember","Dear Agony"],
+
+["🌃 The Anix","Brandon Smith",
+"Shadow_Movement","Hologram","Sleepwalker"],
+
+["🖤 Apoptygma Berzerk","Stephan Groth",
+"Kathy's Song","Welcome to Earth"],
+
+["💥 Archetypes Collide",null,
+"What If I Fall","Parasite","Destiny",
+"Archetypes Collide"],
+
+["🔥 ENMY",null,
+"Clarity","Deceiver","Demon Eyes","Survive","Burn"],
+
+["💊 Young Medicine",null,
+"Winter Soldier","Not Human","Living Fiction","Interlinked"]
+];
+
+const pool = [];
+const bonus = [];
+
+function add(category,question,correct,...wrong) {
+  pool.push([category,question,correct,...wrong]);
+}
+
+bands.forEach(([name,artist,...works]) => {
+  if (artist) {
+    add(name,
+      "Who is associated with this music project?",
+      artist,"Colonel Cluck","Mom in a wig",
+      "A musical potato");
+  }
+
+  works.forEach(work => {
+    add(name,
+      "Which is a real release by this artist?",
+      work,
+      work + " (Chicken Edition)",
+      "Mom Please Stop",
+      "The Romantic Nugget");
+  });
+});
+
+const roosterLore = [
+["species","Cybernetic rooster"],
+["tour bus","Cluckmobile"],
+["battle cry","CLUCK AND DESTROY"],
+["musical genre","Industrial cluckcore"],
+["favorite dance","Cyber-cluck"],
+["record label","Cluck Records"],
+["microphone","Golden corn cob"],
+["festival","Cluckapalooza"],
+["planet","Planet Cluck"],
+["stage outfit","Neon feathers"],
+["breakfast","Synth cereal"],
+["superpower","Electronic clucking"],
+["guitar solo","Peck to the Future"],
+["college degree","Doctor of Cluckology"],
+["alarm sound","Cock-a-doodle-DWELLER"],
+["spaceship","The Millennium Cluck"],
+["pet","A robotic hen"],
+["favorite sport","Competitive headbanging"],
+["favorite snack","Cosmic corn"],
+["archenemy","DJ Broccoli"],
+["favorite movie","The Cluck Knight"],
+["favorite holiday","Cluckmas"],
+["fan club","The Feather Federation"],
+["favorite car","Cluck Corvette"],
+["favorite drink","Cluckuccino"],
+["secret headquarters","The Cyber Coop"],
+["favorite shoes","Cluck Taylors"],
+["favorite book","The Great Clucksby"],
+["favorite game","Cluckcraft"],
+["favorite dessert","Synth sundae"],
+["favorite weather","Heavy metal thunderstorms"],
+["favorite subject","Advanced Cluckology"],
+["favorite emoji","🐓"],
+["favorite accessory","Golden rooster crown"],
+["favorite dance partner","Disco Hen"],
+["favorite vacation","Cluck Island"],
+["favorite exercise","Peck-ups"],
+["favorite phone","CluckPhone"],
+["favorite superhero","Captain Cluck"],
+["favorite concert effect","Feather confetti"]
+];
+
+roosterLore.forEach(([topic,answer]) => {
+  add("🐓 Fictional rooster lore",
+    "In Mom's imaginary universe, what is Cellrooster's "
+    + topic + "?",
+    answer,"Broccoli","Algebra","Mom's laundry");
+});
+
+[
+["spaceship fuel","Epic riffs"],
+["pilot","Captain Cellrooster"],
+["destination","Intergalactic concert"],
+["opening act","The Galactic Hens"],
+["concert snack","Cosmic popcorn"]
+].forEach(([topic,answer]) => {
+  add("🌌 Andromia — imaginary universe",
+    "What is the imaginary " + topic + "?",
+    answer,"Math homework","A potato","Mom's vacuum");
+});
+
+// Extra genuine music trivia
+[
+["🤘 Metallica","Who plays drums?",
+"Lars Ulrich","Lars Ulcluck","Mom","A woodpecker"],
+["🤘 Metallica","Who plays lead guitar?",
+"Kirk Hammett","Captain Cluck","Matt Bellamy","Elmo"],
+["🐓 Celldweller","Which is another Klayton project?",
+"Scandroid","Cluckdroid","Momdroid","Nuggetbot"],
+["🖤 Apoptygma Berzerk","Which country are they from?",
+"Norway","Chickenland","Mars","Mom's garage"],
+["🔥 Breaking Benjamin","Which album features The Diary of Jane?",
+"Phobia","Chickenphobia","Momphobia","Broccoli"],
+["💚 Green Day","Who is the bassist?",
+"Mike Dirnt","Mike McChicken","Mom","Matt Bellamy"],
+["💜 Muse","Who is the bassist?",
+"Chris Wolstenholme","Chris Cluck","Billie Joe","Mom"],
+["🐓 Celldweller","Which is another Klayton project?",
+"Circle of Dust","Circle of Nuggets","Circle of Mom","Circle of Hens"]
+].forEach(q => pool.push(q));
+
+// Special crush bonus round
+bonus.push(
+["💜 Matt Bellamy","What is Matt's middle name?",
+"James","McDreamy","Heartthrob","Cluckton"],
+
+["💚 Billie Joe","When is Billie Joe's birthday?",
+"February 17","Valentine's Day",
+"Every day in your heart","National Chicken Day"],
+
+["💜 Matt Bellamy","What does Matt play besides guitar?",
+"Piano","Your heartstrings","Romantic kazoo","Mom's doorbell"],
+
+["💚 Billie Joe","What is his famous guitar nicknamed?",
+"Blue","Your Heart","Cluckcaster","The Love Machine"],
+
+["💜 Matt Bellamy","Which album features Starlight?",
+"Black Holes and Revelations","Pink Hearts and Butterflies",
+"Matt's Love Letters","Mom Knows Everything"],
+
+["💚 Billie Joe","Which album came out in 1994?",
+"Dookie","Heart Eyes","American Heartthrob","Mom's Playlist"],
+
+["💜 Matt Bellamy","Who is Muse's drummer?",
+"Dominic Howard","Matt's eyebrows","Billie Joe","Mom with spoons"],
+
+["💚 Billie Joe","Who is Green Day's bassist?",
+"Mike Dirnt","Mike Third Wheel","Matt Bellamy","Mom"],
+
+["💜 Matt Bellamy","Which album features Plug In Baby?",
+"Origin of Symmetry","Origin of Heart Eyes",
+"Origin of Chickens","Origin of Mom Jokes"],
+
+["💚 Billie Joe","Who is Green Day's drummer?",
+"Tré Cool","Tré Hot","A romantic chicken","Mom"]
+);
+
+[
+"Showbiz","Drones","New Born","Feeling Good",
+"Knights of Cydonia","Time Is Running Out",
+"Supermassive Black Hole"
+].forEach(work => {
+  bonus.push([
+    "💜 Matt Bellamy",
+    "Which is a real Muse release?",
+    work,"Matt Is Calling","Mom Knows My Crush",
+    "Chicken Romance"
+  ]);
+});
+
+[
+"Warning","Revolution Radio","Jesus of Suburbia",
+"Welcome to Paradise","Good Riddance (Time of Your Life)",
+"When I Come Around","Wake Me Up When September Ends"
+].forEach(work => {
+  bonus.push([
+    "💚 Billie Joe",
+    "Which is a real Green Day release?",
+    work,"Billie Be Mine",
+    "Wake Me Up When Mom Stops","American Rooster"
+  ]);
+});
+
+bonus.push([
+  "💘 Final Boss",
+  "What is Mom's fictional diagnosis?",
+  "Acute guitarist appreciation",
+  "Broccoli poisoning","Algebra allergy","Chicken fever"
+]);
+
+const themes = [
+  ["#fde68a","#fecdd3"],
+  ["#bfdbfe","#a7f3d0"],
+  ["#fed7aa","#fbcfe8"],
+  ["#ddd6fe","#bae6fd"],
+  ["#fef08a","#fdba74"],
+  ["#fbcfe8","#ddd6fe"]
+];
+
+const roundNames = [
+  "The Rooster Awakens",
+  "Attack of the Clucks",
+  "Revenge of the Playlist",
+  "The Mom Strikes Back",
+  "Return of the Cellrooster",
+  "Heartthrob Apocalypse"
+];
+
+let rounds = [];
+let round = 0;
+let index = 0;
+let score = 0;
+let total = 0;
+
+function shuffle(array) {
+  const a = [...array];
+
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+
+  return a;
+}
+
+function start() {
+  const questions = shuffle(pool);
+
+  rounds = Array.from({length:5},(_,i) =>
+    questions.slice(i * 25,i * 25 + 25)
+  );
+
+  rounds.push(shuffle(bonus));
+
+  round = 0;
+  index = 0;
+  score = 0;
+  total = 0;
+
+  showQuestion();
+}
+
+function hearts(green) {
+  for (let i = 0; i < 18; i++) {
+    const h = document.createElement("span");
+
+    h.className = "heart";
+    h.textContent = green
+      ? ["💚","😍","💕"][i % 3]
+      : ["💗","💜","🥵","😍"][i % 4];
+
+    h.style.left = Math.random() * 95 + "%";
+    h.style.animationDelay = Math.random() * .5 + "s";
+
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(),3100);
+  }
+}
+
+function showQuestion() {
+  const q = rounds[round][index];
+
+  const matt = q[0].includes("Matt");
+  const billie = q[0].includes("Billie");
+  const crush = matt || billie || round === 5;
+
+  const colors = matt
+    ? ["#fbcfe8","#ddd6fe"]
+    : billie
+    ? ["#d9f99d","#99f6e4"]
+    : themes[round];
+
+  document.body.style.background =
+    `linear-gradient(135deg,${colors[0]},${colors[1]})`;
+
+  quiz.innerHTML = `
+    <p>Round ${round + 1}/6 — ${roundNames[round]}</p>
+    <div class="track">
+      <div class="bar" style="width:${index * 4}%"></div>
+    </div>
+    <p>Question ${index + 1}/25 • Score ${score}</p>
+    <h2>${q[0]}</h2>
+    ${matt
+      ? '<div class="hot">MATT IS HOT! 🥵😉😍🤣</div>'
+      : billie
+      ? '<div class="hot">BILLIE JOE ALERT! 💚😍</div>'
+      : ''}
+    <h3>${q[1]}</h3>
+    <div id="answers"></div>
+    <div id="feedback"></div>
+  `;
+
+  const options = shuffle(q.slice(2));
+  const buttons = [];
+
+  options.forEach(answer => {
+    const btn = document.createElement("button");
+
+    btn.textContent =
+      (crush ? "💗 " : "🎵 ") + answer;
+
+    btn.onclick = () => {
+      const right = answer === q[2];
+
+      if (right) {
+        score++;
+        total++;
+      }
+
+      buttons.forEach((b,i) => {
+        b.disabled = true;
+
+        if (options[i] === q[2]) {
+          b.classList.add("correct");
+        }
+      });
+
+      if (!right) {
+        btn.classList.add("wrong");
+      }
+
+      if (crush) hearts(billie);
+
+      const comments = matt
+        ? [
+          "Matt is HOT! Mom said what she said. 🥵",
+          "Warning: excessive Bellamy appreciation! 😍",
+          "Those guitar solos though! 😉💜",
+          "Mom detected suspicious heart activity! 💗"
+        ]
+        : billie
+        ? [
+          "Billie Joe has entered the chat! 💚",
+          "Heart eyes detected! 😍",
+          "That eyeliner deserves its own fan club!",
+          "Mom knows your favorite Green Day member!"
+        ]
+        : [
+          "Cellrooster is watching. 🐓",
+          "Cock-a-doodle-DWELLER!",
+          "Mom awards you imaginary concert tickets.",
+          "The chicken council has spoken."
+        ];
+
+      const feedback =
+        document.getElementById("feedback");
+
+      feedback.innerHTML = `
+        <h2>${right
+          ? "🎉 CORRECT!"
+          : "🐓 Outsmarted by a rooster!"}</h2>
+        <p>Correct answer: <b>${q[2]}</b></p>
+        <p>${comments[index % comments.length]}</p>
+      `;
+
+      const next = document.createElement("button");
+      next.className = "next";
+
+      next.textContent = index === 24
+        ? "Reveal round results"
+        : "Next question →";
+
+      next.onclick = () => {
+        if (index === 24) {
+          finishRound();
+        } else {
+          index++;
+          showQuestion();
+        }
+      };
+
+      feedback.appendChild(next);
+    };
+
+    buttons.push(btn);
+    document.getElementById("answers").appendChild(btn);
+  });
+}
+
+function finishRound() {
+  quiz.innerHTML = `
+    <div style="font-size:48px">🐓💚💜🏆</div>
+    <h2>${round === 5
+      ? "CERTIFIED HEART-EYES HEADBANGER!"
+      : "Round complete!"}</h2>
+    <h1>${score}/25</h1>
+    <p>Total score: ${total}/${(round + 1) * 25}</p>
+    <p>${score >= 20
+      ? "Mom is proud! The rooster is impressed!"
+      : "Additional cluckology training recommended!"}</p>
+    <p>Matt is hot! 🥵😉😍🤣</p>
+    <button class="next" id="continue">
+      ${round === 5
+        ? "Restart the chicken apocalypse"
+        : round === 4
+        ? "💘 Unlock the Matt & Billie Joe bonus round 💘"
+        : "Unlock 25 new questions →"}
+    </button>
+  `;
+
+  document.getElementById("continue").onclick = () => {
+    if (round === 5) {
+      start();
+    } else {
+      round++;
+      index = 0;
+      score = 0;
+      showQuestion();
+    }
+  };
+
+  if (round === 5) hearts(false);
+}
+
+quiz.innerHTML = `
+  <h2>Welcome, professional fangirl!</h2>
+  <p>🐓 Cellrooster is watching.</p>
+  <p class="hot">Matt is HOT! 🥵😉😍🤣</p>
+  <p>💚 Billie Joe is on the exam!</p>
+  <p>Mom knows everything. 😂</p>
+  <button class="next" id="start">
+    Begin the musical madness
+  </button>
+`;
+
+document.getElementById("start").onclick = start;
+</script>
+</body>
+</html>
