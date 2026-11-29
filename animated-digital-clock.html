@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animated Digital Clock</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #101117;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+.container {
+  width: 100%;
+  text-align: center;
+  padding: 15px;
+}
+#date {
+  color: #aaa;
+  margin-bottom: 25px;
+}
+#clock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  font-size: clamp(28px, 10vw, 100px);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.digit {
+  position: relative;
+  width: .65em;
+  height: 1.25em;
+  overflow: hidden;
+  background: #22242e;
+  border-radius: 8px;
+  perspective: 500px;
+}
+.digit span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.period {
+  font-size: .23em;
+  margin-left: 5px;
+  align-self: flex-end;
+  padding-bottom: 8px;
+}
+.controls {
+  margin-top: 25px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button {
+  padding: 12px 16px;
+  background: #252733;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 9px;
+  cursor: pointer;
+}
+button.active {
+  background: #fff;
+  color: #111;
+}
+.scroll.in { animation: scrollIn .5s both; }
+.scroll.out { animation: scrollOut .5s both; }
+.slide.in { animation: slideIn .5s both; }
+.slide.out { animation: slideOut .5s both; }
+.spin.in { animation: spinIn .5s both; }
+.spin.out { animation: fadeOut .5s both; }
+.fade.in { animation: fadeIn .5s both; }
+.fade.out { animation: fadeOut .5s both; }
+.rotate.in { animation: rotateIn .5s both; }
+.rotate.out { animation: rotateOut .5s both; }
+
+@keyframes scrollIn {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes scrollOut {
+  to { transform: translateY(-100%); }
+}
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes slideOut {
+  to { transform: translateX(-100%); }
+}
+@keyframes spinIn {
+  from {
+    transform: rotate(-360deg) scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fadeOut {
+  to { opacity: 0; }
+}
+@keyframes rotateIn {
+  from { transform: rotateX(-90deg); opacity: 0; }
+  to { transform: rotateX(0); opacity: 1; }
+}
+@keyframes rotateOut {
+  to { transform: rotateX(90deg); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="date"></div>
+  <div id="clock"></div>
+
+  <div class="controls">
+    <button data-mode="scroll" class="active">Scroll</button>
+    <button data-mode="slide">Slide</button>
+    <button data-mode="spin">Spin</button>
+    <button data-mode="fade">Fade</button>
+    <button data-mode="rotate">Rotate</button>
+  </div>
+
+  <div class="controls">
+    <button id="replay">Replay animation</button>
+    <button id="seconds">Hide seconds</button>
+    <button id="fullscreen">Fullscreen</button>
+  </div>
+</div>
+
+<script>
+const clock = document.getElementById("clock");
+
+let mode = "scroll";
+let showSeconds = true;
+let previous = "";
+
+function update(force = false) {
+  const now = new Date();
+  const hours = now.getHours() % 12 || 12;
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  const period = now.getHours() < 12 ? "AM" : "PM";
+
+  const time = hours + ":" + minutes +
+    (showSeconds ? ":" + seconds : "");
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+
+  if (time.length !== previous.length) {
+    clock.innerHTML = "";
+
+    for (const character of time) {
+      const box = document.createElement("div");
+
+      if (character === ":") {
+        box.textContent = ":";
+      } else {
+        box.className = "digit";
+        const span = document.createElement("span");
+        span.textContent = character;
+        box.appendChild(span);
+      }
+
+      clock.appendChild(box);
+    }
+
+    const ampm = document.createElement("div");
+    ampm.className = "period";
+    clock.appendChild(ampm);
+    force = true;
+  }
+
+  [...time].forEach((character, index) => {
+    if (character === ":") return;
+    if (!force && character === previous[index]) return;
+
+    const box = clock.children[index];
+    const old = box.lastElementChild;
+
+    box.replaceChildren();
+
+    if (old) {
+      old.className = mode + " out";
+      box.appendChild(old);
+      old.addEventListener("animationend", () => {
+        old.remove();
+      }, { once: true });
+    }
+
+    const next = document.createElement("span");
+    next.textContent = character;
+    next.className = mode + " in";
+    box.appendChild(next);
+  });
+
+  clock.lastElementChild.textContent = period;
+  previous = time;
+}
+
+document.querySelectorAll("[data-mode]").forEach(button => {
+  button.onclick = () => {
+    mode = button.dataset.mode;
+
+    document.querySelectorAll("[data-mode]").forEach(b => {
+      b.classList.toggle("active", b === button);
+    });
+
+    update(true);
+  };
+});
+
+document.getElementById("replay").onclick = () => {
+  update(true);
+};
+
+document.getElementById("seconds").onclick = function() {
+  showSeconds = !showSeconds;
+  this.textContent = showSeconds
+    ? "Hide seconds"
+    : "Show seconds";
+  update(true);
+};
+
+document.getElementById("fullscreen").onclick = async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    alert("Fullscreen is unavailable in this browser.");
+  }
+};
+
+update();
+setInterval(() => update(), 100);
+</script>
+
+</body>
+</html>
