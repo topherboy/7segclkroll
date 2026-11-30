@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate World Flag Challenge 🌍</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  min-height: 100dvh;
+  font-family: system-ui, sans-serif;
+  font-size: 14pt;
+  color: #39334f;
+  background: linear-gradient(
+    135deg,#fbcfe8,#ddd6fe,#a7f3d0
+  );
+  background-attachment: fixed;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  text-align: center;
+}
+
+h1 {
+  font-size: 22pt;
+  margin: 8px 0;
+}
+
+h2 {
+  font-size: 18pt;
+  margin: 12px 0;
+}
+
+h3 {
+  font-size: 16pt;
+}
+
+p, label, small {
+  font-size: 14pt;
+}
+
+p {
+  margin: 10px 0;
+}
+
+.panel {
+  padding: 14px;
+  border-radius: 22px;
+  background: #ffffff88;
+  border: 1px solid white;
+  box-shadow: 0 8px 30px #39334f18;
+}
+
+/* Medium-sized flags */
+
+.flag {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: clamp(130px,38vw,204px);
+  object-fit: contain;
+  margin: 14px auto;
+  filter: drop-shadow(0 5px 7px #0003);
+  animation: appear .35s ease-out;
+}
+
+.emojiFlag {
+  font-size: clamp(100px,28vw,170px);
+  line-height: 1.2;
+  margin: 12px auto;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Larger, readable answers */
+
+button, select {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid white;
+  border-radius: 14px;
+  background: linear-gradient(
+    120deg,#ffffffee,#ffffff88
+  );
+  color: #39334f;
+  font-family: inherit;
+  font-size: 14pt;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  transform: scale(1.015);
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button.correct {
+  background: linear-gradient(
+    120deg,#bbf7d0,#86efac,#99f6e4
+  );
+}
+
+button.wrong {
+  background: linear-gradient(
+    120deg,#fecaca,#fda4af,#fed7aa
+  );
+}
+
+.next {
+  background: linear-gradient(
+    120deg,#f9a8d4,#c4b5fd,#99f6e4
+  );
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14pt;
+  font-weight: bold;
+}
+
+.track {
+  height: 10px;
+  margin: 12px 0;
+  background: #ffffffaa;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  background: linear-gradient(
+    90deg,#f472b6,#a78bfa,#34d399
+  );
+  transition: width .3s;
+}
+
+.big {
+  font-size: 42pt;
+  font-weight: bold;
+}
+
+.confetti {
+  position: fixed;
+  top: -40px;
+  pointer-events: none;
+  font-size: 28px;
+  animation: fall 2.5s linear forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+footer {
+  font-size: 11pt;
+  opacity: .7;
+  margin: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main>
+  <div style="font-size:32px">🌍 🗺️ ✈️</div>
+
+  <h1>Ultimate World Flag Challenge</h1>
+
+  <p>Countries • Territories • Islands • Regions</p>
+
+  <div class="panel" id="game">
+    <h2>🌎 Loading the world's flags...</h2>
+  </div>
+
+  <footer>
+    World Flag Challenge • Images by FlagCDN
+  </footer>
+</main>
+
+<script>
+
+const game = document.getElementById("game");
+
+const themes = [
+  ["#fbcfe8","#ddd6fe","#a7f3d0"],
+  ["#bfdbfe","#fef3c7","#fecdd3"],
+  ["#ddd6fe","#bae6fd","#fbcfe8"],
+  ["#fed7aa","#fef9c3","#bbf7d0"],
+  ["#fce7f3","#ccfbf1","#e9d5ff"],
+  ["#e0e7ff","#fce7f3","#fef9c3"]
+];
+
+const goodMessages = [
+  "🎉 Correct! Geography genius!",
+  "🌍 Passport stamped!",
+  "✈️ First-class answer!",
+  "🏆 World traveler status unlocked!",
+  "⭐ Absolutely brilliant!",
+  "🐓 Cellrooster approves!"
+];
+
+const badMessages = [
+  "🙈 Oops! Wrong destination!",
+  "✈️ Your flight has been rerouted!",
+  "😂 Your GPS needs an update!",
+  "🗺️ Time to consult the atlas!",
+  "🐓 Cellrooster is checking the map!",
+  "🧳 Your luggage went somewhere else!"
+];
+
+let catalog = [];
+let countries = [];
+let deck = [];
+let questions = [];
+
+let round = 0;
+let index = 0;
+let score = 0;
+let streak = 0;
+let bestStreak = 0;
+let totalScore = 0;
+let totalAnswered = 0;
+let skipped = 0;
+let roundSkipped = 0;
+let mode = "25";
+let locked = false;
+
+function shuffle(array) {
+  const a = [...array];
+
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+
+  return a;
+}
+
+function randomItem(array) {
+  return array[
+    Math.floor(Math.random() * array.length)
+  ];
+}
+
+function flagEmoji(code) {
+  const regional = {
+    "gb-eng": "gbeng",
+    "gb-sct": "gbsct",
+    "gb-wls": "gbwls"
+  };
+
+  if (regional[code]) {
+    return String.fromCodePoint(
+      0x1F3F4,
+      ...regional[code].split("").map(
+        c => 0xE0000 + c.charCodeAt(0)
+      ),
+      0xE007F
+    );
+  }
+
+  if (!/^[a-z]{2}$/.test(code)) return "";
+
+  return String.fromCodePoint(
+    ...code.toUpperCase().split("").map(
+      c => 127397 + c.charCodeAt(0)
+    )
+  );
+}
+
+// Load the complete available flag catalog.
+
+async function loadFlags() {
+  try {
+    const response = await fetch(
+      "https://flagcdn.com/en/codes.json"
+    );
+
+    if (!response.ok) throw new Error();
+
+    const data = await response.json();
+
+    catalog = Object.entries(data)
+      .filter(([code,name]) =>
+        typeof name === "string" &&
+        /^[a-z]{2}(-[a-z]{2,3})?$/.test(code)
+      )
+      .map(([code,name]) => ({
+        code,
+        name,
+        emoji: flagEmoji(code)
+      }));
+
+    if (catalog.length < 4) throw new Error();
+
+    menu();
+
+  } catch {
+    game.innerHTML = `
+      <h2>🌐 Unable to load flags</h2>
+      <p>Check your internet connection.</p>
+      <button class="next" id="retry">
+        Try again
+      </button>
+    `;
+
+    document.getElementById("retry").onclick =
+      loadFlags;
+  }
+}
+
+function menu() {
+  game.innerHTML = `
+    <div style="font-size:32px">
+      🇺🇸 🇯🇵 🇧🇷 🇳🇴 🇦🇺
+    </div>
+
+    <h2>Ready to explore the world?</h2>
+
+    <div class="big">${catalog.length}</div>
+
+    <p>Available flags!</p>
+
+    <label for="scope">🌍 Flag collection</label>
+
+    <select id="scope">
+      <option value="all">
+        All available flags
+      </option>
+
+      <option value="countries">
+        Countries and territories
+      </option>
+    </select>
+
+    <label for="mode">🎮 Challenge length</label>
+
+    <select id="mode">
+      <option value="10">
+        10 flags — Quick trip
+      </option>
+
+      <option value="25" selected>
+        25 flags — World explorer
+      </option>
+
+      <option value="50">
+        50 flags — Globe trotter
+      </option>
+
+      <option value="100">
+        100 flags — Geography expert
+      </option>
+
+      <option value="all">
+        ALL FLAGS — Ultimate challenge
+      </option>
+    </select>
+
+    <button class="next" id="start">
+      🌎 Start guessing!
+    </button>
+
+    <p>No repeated flags until the entire
+    collection is exhausted!</p>
+  `;
+
+  document.getElementById("start").onclick = () => {
+    mode = document.getElementById("mode").value;
+
+    const scope =
+      document.getElementById("scope").value;
+
+    countries = catalog.filter(c =>
+      scope === "all" ||
+      (/^[a-z]{2}$/.test(c.code) &&
+       !["eu","un"].includes(c.code))
+    );
+
+    deck = shuffle(countries);
+
+    round = 0;
+    totalScore = 0;
+    totalAnswered = 0;
+    bestStreak = 0;
+    skipped = 0;
+
+    startRound();
+  };
+}
+
+function setTheme() {
+  const colors = themes[
+    (round - 1) % themes.length
+  ];
+
+  document.body.style.background =
+    `linear-gradient(135deg,${colors.join(",")})`;
+
+  document.body.style.backgroundAttachment =
+    "fixed";
+}
+
+function startRound() {
+  if (!deck.length) {
+    deck = shuffle(countries);
+  }
+
+  const count = mode === "all"
+    ? deck.length
+    : Math.min(Number(mode),deck.length);
+
+  questions = deck.splice(0,count);
+
+  round++;
+  index = 0;
+  score = 0;
+  streak = 0;
+  roundSkipped = 0;
+
+  setTheme();
+  showQuestion();
+}
+
+function updateStats() {
+  document.getElementById("stats").innerHTML = `
+    <span>🌍 Round ${round}</span>
+    <span>⭐ ${score}</span>
+    <span>🔥 ${streak}</span>
+  `;
+}
+
+function showQuestion() {
+  locked = false;
+
+  const country = questions[index];
+  const count = questions.length;
+
+  // Avoid some visually identical flag pairs.
+  const identical = [
+    ["ro","td"],
+    ["mc","id"],
+    ["no","bv","sj"],
+    ["fr","gf","gp","re","yt","mf"],
+    ["us","um"]
+  ];
+
+  const excluded = new Set(
+    identical.find(group =>
+      group.includes(country.code)
+    ) || []
+  );
+
+  const options = shuffle([
+    country,
+    ...shuffle(countries.filter(c =>
+      c.code !== country.code &&
+      c.name !== country.name &&
+      !excluded.has(c.code)
+    )).slice(0,3)
+  ]);
+
+  game.innerHTML = `
+    <div class="stats" id="stats"></div>
+
+    <div class="track">
+      <div class="bar" id="progress"
+        style="width:${index/count*100}%">
+      </div>
+    </div>
+
+    <p>Flag ${index+1} of ${count}</p>
+
+    <h2>Which place is this?</h2>
+
+    <div id="flagArea">
+      <img class="flag"
+        id="mysteryFlag"
+        alt="Mystery flag">
+    </div>
+
+    <div id="answers"></div>
+
+    <div id="feedback" aria-live="polite"></div>
+  `;
+
+  updateStats();
+
+  const flag =
+    document.getElementById("mysteryFlag");
+
+  const answers =
+    document.getElementById("answers");
+
+  const buttons = [];
+
+  options.forEach((option,i) => {
+    const button = document.createElement("button");
+
+    button.textContent =
+      ["A. ","B. ","C. ","D. "][i] + option.name;
+
+    button.disabled = true;
+
+    button.onclick = () => {
+      if (locked) return;
+
+      locked = true;
+
+      const correct = option.code === country.code;
+
+      totalAnswered++;
+
+      if (correct) {
+        score++;
+        totalScore++;
+        streak++;
+        bestStreak = Math.max(bestStreak,streak);
+      } else {
+        streak = 0;
+      }
+
+      buttons.forEach((btn,j) => {
+        btn.disabled = true;
+
+        if (options[j].code === country.code) {
+          btn.classList.add("correct");
+        }
+      });
+
+      if (!correct) {
+        button.classList.add("wrong");
+      }
+
+      updateStats();
+
+      document.getElementById("progress")
+        .style.width = ((index+1)/count*100)+"%";
+
+      const feedback =
+        document.getElementById("feedback");
+
+      feedback.innerHTML = `
+        <h3>${correct
+          ? randomItem(goodMessages)
+          : randomItem(badMessages)}</h3>
+
+        <p style="font-size:18pt">
+          ${country.emoji}
+          <b id="correctName"></b>
+        </p>
+
+        ${streak >= 3
+          ? `<p>🔥 ${streak} correct in a row!</p>`
+          : ""}
+      `;
+
+      document.getElementById("correctName")
+        .textContent = country.name;
+
+      if (correct && streak % 5 === 0) {
+        confetti();
+      }
+
+      const next = document.createElement("button");
+
+      next.className = "next";
+
+      next.textContent =
+        index === count - 1
+        ? "🏆 See my results"
+        : "Next flag →";
+
+      next.onclick = advance;
+
+      feedback.appendChild(next);
+    };
+
+    buttons.push(button);
+    answers.appendChild(button);
+  });
+
+  flag.onload = () => {
+    if (!locked) {
+      buttons.forEach(b => b.disabled = false);
+    }
+  };
+
+  flag.onerror = () => {
+    if (locked) return;
+
+    const area =
+      document.getElementById("flagArea");
+
+    area.innerHTML = country.emoji
+      ? `<div class="emojiFlag">${country.emoji}</div>`
+      : "<p>Flag image unavailable.</p>";
+
+    if (country.emoji) {
+      buttons.forEach(b => b.disabled = false);
+    }
+
+    const skip = document.createElement("button");
+
+    skip.textContent = "Skip unavailable flag";
+
+    skip.onclick = () => {
+      if (locked) return;
+
+      locked = true;
+      skipped++;
+      roundSkipped++;
+      streak = 0;
+
+      advance();
+    };
+
+    area.appendChild(skip);
+  };
+
+  flag.src =
+    `https://flagcdn.com/w640/${country.code}.png`;
+}
+
+function advance() {
+  index++;
+
+  if (index >= questions.length) {
+    finishRound();
+  } else {
+    showQuestion();
+  }
+}
+
+function confetti() {
+  if (matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches) return;
+
+  const emojis = [
+    "🎉","⭐","🌍","✨","✈️","💖"
+  ];
+
+  for (let i = 0; i < 25; i++) {
+    const piece = document.createElement("span");
+
+    piece.className = "confetti";
+    piece.textContent = randomItem(emojis);
+    piece.style.left = Math.random()*95+"%";
+    piece.style.animationDelay = Math.random()+"s";
+
+    document.body.appendChild(piece);
+
+    setTimeout(() => piece.remove(),4000);
+  }
+}
+
+function finishRound() {
+  const answered =
+    questions.length - roundSkipped;
+
+  const percent = answered
+    ? Math.round(score/answered*100)
+    : 0;
+
+  const title =
+    !answered ? "No flags answered" :
+    percent === 100 ? "Supreme Geography Genius!" :
+    percent >= 80 ? "World Flag Champion!" :
+    percent >= 60 ? "Global Explorer!" :
+    percent >= 40 ? "Passport in Training!" :
+    "Geographically Confused!";
+
+  game.innerHTML = `
+    <div style="font-size:40px">🌍🏆✈️</div>
+
+    <h2>${title}</h2>
+
+    <div class="big">${score}/${answered}</div>
+
+    <h3>${percent}% correct</h3>
+
+    <p>🔥 Best streak: ${bestStreak}</p>
+
+    <p>🌎 Rounds completed: ${round}</p>
+
+    <p>⭐ Overall score:
+      ${totalScore}/${totalAnswered}
+    </p>
+
+    <p>🚩 Collection progress:
+      ${countries.length-deck.length}
+      /${countries.length}
+    </p>
+
+    <p>⏭️ Unavailable flags skipped: ${skipped}</p>
+
+    ${deck.length === 0
+      ? "<h2>🎉 Entire collection visited!</h2>"
+      : `<p>${deck.length} unseen flags await!</p>`}
+
+    <button class="next" id="again">
+      ${deck.length
+        ? "🌍 Continue exploring"
+        : "🔄 Shuffle the world again"}
+    </button>
+
+    <button id="home">
+      🏠 Main menu
+    </button>
+  `;
+
+  document.getElementById("again").onclick =
+    startRound;
+
+  document.getElementById("home").onclick =
+    menu;
+
+  if (percent >= 80) confetti();
+}
+
+loadFlags();
+
+</script>
+</body>
+</html>
