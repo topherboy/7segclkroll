@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Clock</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0b0d;
+  color: #ffffff;
+  font-family: system-ui, sans-serif;
+}
+
+.clock-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+}
+
+.clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  background: none;
+  border: none;
+  color: white;
+  padding: 0;
+  cursor: pointer;
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.digit {
+  display: inline-block;
+  width: 0.62em;
+  height: 1.25em;
+  overflow: hidden;
+  text-align: center;
+}
+
+.digit span {
+  display: block;
+}
+
+.animate {
+  animation: scrollFade 0.35s
+    cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes scrollFade {
+  from {
+    transform: translateY(55%);
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.seconds {
+  font-size: 0.65em;
+  color: #88888f;
+}
+
+.period {
+  font-size: 12px;
+  color: #aaaaaa;
+  margin-left: 6px;
+  letter-spacing: 0;
+}
+
+.date {
+  text-align: right;
+  color: #999999;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.menu {
+  position: absolute;
+  top: 75px;
+  right: 0;
+  width: min(290px, calc(100vw - 40px));
+  background: #242428;
+  border: 1px solid #414146;
+  border-radius: 18px;
+  padding: 6px;
+  box-shadow: 0 14px 35px #00000070;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transform-origin: top right;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.25s;
+}
+
+.menu.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.menu-title {
+  padding: 10px 12px;
+  font-size: 10px;
+  color: #999999;
+  letter-spacing: 1px;
+}
+
+.option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: white;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: #ffffff10;
+}
+
+.example {
+  display: block;
+  color: #999999;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.check {
+  color: #8abaff;
+  font-size: 18px;
+  margin-left: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate {
+    animation: none;
+  }
+  .menu {
+    transition: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="clock-container" id="container">
+
+  <button class="clock" id="clock"
+    aria-label="Change time format"
+    aria-expanded="false">
+  </button>
+
+  <div class="date" id="date"></div>
+
+  <div class="menu" id="menu" inert>
+    <div class="menu-title">TIME FORMAT</div>
+
+    <button class="option" data-format="0">
+      <span>
+        12-hour without leading zero
+        <span class="example">7:05 AM</span>
+      </span>
+      <span class="check"></span>
+    </button>
+
+    <button class="option" data-format="1">
+      <span>
+        12-hour with leading zero
+        <span class="example">07:05 AM</span>
+      </span>
+      <span class="check"></span>
+    </button>
+
+    <button class="option" data-format="2">
+      <span>
+        24-hour without leading zero
+        <span class="example">7:05</span>
+      </span>
+      <span class="check"></span>
+    </button>
+
+    <button class="option" data-format="3">
+      <span>
+        24-hour with leading zero
+        <span class="example">07:05</span>
+      </span>
+      <span class="check"></span>
+    </button>
+  </div>
+
+</div>
+
+<script>
+const clock = document.getElementById("clock");
+const menu = document.getElementById("menu");
+const date = document.getElementById("date");
+const container = document.getElementById("container");
+const options = document.querySelectorAll(".option");
+
+let format = 0;
+let menuOpen = false;
+
+try {
+  const saved = Number(localStorage.getItem("clockFormat"));
+  if ([0, 1, 2, 3].includes(saved)) format = saved;
+} catch (error) {}
+
+const pad = n => String(n).padStart(2, "0");
+const previous = Array(9).fill(null);
+
+// Create individual animated digits.
+for (let i = 0; i < 9; i++) {
+  const element = document.createElement("span");
+
+  element.className =
+    i === 8 ? "period" :
+    i === 2 || i === 5 ? "colon" : "digit";
+
+  if (i >= 5 && i <= 7) {
+    element.classList.add("seconds");
+  }
+
+  clock.appendChild(element);
+}
+
+function updateClock() {
+  const now = new Date();
+
+  const hours = now.getHours();
+  const minutes = pad(now.getMinutes());
+  const seconds = pad(now.getSeconds());
+
+  const hour = format < 2
+    ? hours % 12 || 12
+    : hours;
+
+  const hourText = format % 2 === 1
+    ? pad(hour)
+    : String(hour);
+
+  const values = [
+    hourText.length === 2 ? hourText[0] : "",
+    hourText.slice(-1),
+    ":",
+    minutes[0],
+    minutes[1],
+    ":",
+    seconds[0],
+    seconds[1],
+    format < 2 ? (hours >= 12 ? "PM" : "AM") : ""
+  ];
+
+  values.forEach((value, index) => {
+    if (previous[index] === value) return;
+
+    const element = clock.children[index];
+
+    element.style.display = value === "" ? "none" : "";
+    element.textContent = "";
+
+    const digit = document.createElement("span");
+    digit.textContent = value;
+
+    if (
+      previous[index] !== null &&
+      value !== ":" &&
+      value !== ""
+    ) {
+      digit.className = "animate";
+    }
+
+    element.appendChild(digit);
+    previous[index] = value;
+  });
+
+  date.textContent = now.toLocaleDateString(
+    undefined,
+    {
+      weekday: "long",
+      month: "long",
+      day: "numeric"
+    }
+  );
+}
+
+function toggleMenu(open) {
+  menuOpen = open;
+  menu.classList.toggle("open", open);
+  menu.inert = !open;
+  clock.setAttribute("aria-expanded", String(open));
+}
+
+function selectFormat(value) {
+  format = value;
+
+  try {
+    localStorage.setItem("clockFormat", String(value));
+  } catch (error) {}
+
+  options.forEach((option, index) => {
+    option.querySelector(".check").textContent =
+      index === value ? "✓" : "";
+
+    option.setAttribute(
+      "aria-pressed",
+      String(index === value)
+    );
+  });
+
+  updateClock();
+  toggleMenu(false);
+}
+
+clock.addEventListener("click", () => {
+  toggleMenu(!menuOpen);
+});
+
+options.forEach(option => {
+  option.addEventListener("click", () => {
+    selectFormat(Number(option.dataset.format));
+  });
+});
+
+document.addEventListener("click", event => {
+  if (!container.contains(event.target)) {
+    toggleMenu(false);
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    toggleMenu(false);
+  }
+});
+
+selectFormat(format);
+updateClock();
+setInterval(updateClock, 100);
+</script>
+
+</body>
+</html>
