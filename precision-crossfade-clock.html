@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10171c">
+<title>Precision Clock</title>
+
+<style>
+:root {
+  --background: #10171c;
+  --foreground: #d9eeff;
+  --fade-duration: 500ms;
+  --digit-weight: 8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+main {
+  width: 100%;
+  text-align: center;
+}
+
+#clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(32vw, 40vh, 360px);
+  height: 1em;
+}
+
+.digit {
+  position: relative;
+  width: .60em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.digit.blank {
+  display: none;
+}
+
+.colon {
+  width: .20em;
+}
+
+.glyph {
+  position: absolute;
+  inset: 0;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--digit-weight);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Layered digit animation */
+
+.outgoing {
+  animation: fadeOld var(--fade-duration)
+             linear both;
+}
+
+.incoming {
+  animation: revealNew var(--fade-duration)
+             linear both;
+}
+
+/* Hold the old digit while the new
+   digit appears over it. */
+
+@keyframes fadeOld {
+  0%, 50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Introduce the new digit, hold the
+   overlap, then reveal the final digit. */
+
+@keyframes revealNew {
+  0% {
+    opacity: 0;
+  }
+
+  30%, 50% {
+    opacity: .8;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Format buttons */
+
+.controls {
+  display: inline-flex;
+  margin-top: 30px;
+  border: 1px solid #40525f;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+button {
+  border: 0;
+  padding: 12px 24px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+  background: #263842;
+}
+
+button.active {
+  background: #426078;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -3px;
+}
+
+#test {
+  margin-top: 15px;
+  font-size: 12px;
+  color: #91a7b8;
+}
+</style>
+</head>
+
+<body>
+
+<main>
+
+  <div id="clock" role="timer">
+
+    <div class="digit" aria-hidden="true"></div>
+    <div class="digit" aria-hidden="true"></div>
+
+    <div class="digit colon" aria-hidden="true">
+      <svg viewBox="0 0 20 100">
+        <circle cx="10" cy="32" r="5.5"
+                fill="currentColor"/>
+        <circle cx="10" cy="72" r="5.5"
+                fill="currentColor"/>
+      </svg>
+    </div>
+
+    <div class="digit" aria-hidden="true"></div>
+    <div class="digit" aria-hidden="true"></div>
+
+  </div>
+
+  <div class="controls">
+    <button id="b12">12 Hour</button>
+    <button id="b24">24 Hour</button>
+  </div>
+
+  <div>
+    <button id="test">Test animation</button>
+  </div>
+
+</main>
+
+<script>
+
+/* Custom vector numerals */
+
+const paths = [
+
+  "M29 10 C12 10 5 27 5 50 S12 90 29 90 S53 73 53 50 S46 10 29 10Z",
+
+  "M13 25 L32 10 V90",
+
+  "M6 28 C6 4 52 3 52 29 C52 47 18 67 6 90 H54",
+
+  "M7 18 C24 2 51 8 51 29 C51 42 38 48 27 48 C43 48 54 57 54 71 C54 94 21 98 6 82",
+
+  "M42 90 V10 L4 65 H56",
+
+  "M49 10 H14 L9 46 C27 35 53 44 53 66 C53 91 25 99 7 82",
+
+  "M43 10 C27 29 5 52 5 67 C5 98 54 98 54 67 C54 39 17 36 7 60",
+
+  "M5 10 H54 L19 90",
+
+  "M29 48 C-1 48 0 10 29 10 C58 10 59 48 29 48 C-5 48 -4 90 29 90 C62 90 63 48 29 48Z",
+
+  "M16 90 C33 69 54 47 54 33 C54 2 5 2 5 33 C5 61 42 64 52 40"
+
+];
+
+const clock = document.getElementById("clock");
+
+const cells = [
+  ...document.querySelectorAll(".digit:not(.colon)")
+];
+
+const test = document.getElementById("test");
+
+let mode = 12;
+let testing = false;
+let timers = [];
+
+/* Restore saved time format */
+
+try {
+  if (
+    localStorage.getItem("precisionClockFormat")
+    === "24"
+  ) {
+    mode = 24;
+  }
+} catch (e) {}
+
+/* Create an individual numeral */
+
+function glyph(value) {
+
+  const el = document.createElement("div");
+
+  el.className = "glyph";
+
+  el.innerHTML =
+    '<svg viewBox="0 0 60 100">' +
+    '<path d="' + paths[Number(value)] + '"/>' +
+    '</svg>';
+
+  return el;
+}
+
+/* Display the time */
+
+function draw(hours, minutes, animate = true) {
+
+  const h = mode === 12
+    ? String(hours % 12 || 12).padStart(2, " ")
+    : String(hours).padStart(2, "0");
+
+  const m = String(minutes).padStart(2, "0");
+
+  const values = h + m;
+
+  clock.setAttribute(
+    "aria-label",
+    h.trim() + ":" + m
+  );
+
+  cells.forEach((cell, i) => {
+
+    const value = values[i].trim();
+
+    // Leave unchanged digits stationary.
+
+    if (cell.dataset.value === value && animate) {
+      return;
+    }
+
+    cell.dataset.value = value;
+
+    cell.classList.toggle("blank", !value);
+
+    if (!value) {
+      cell.replaceChildren();
+      return;
+    }
+
+    const old = cell.lastElementChild;
+    const next = glyph(value);
+
+    if (old && animate) {
+
+      // Superimpose both numerals.
+      // Keep the old digit visible first,
+      // then fade it away.
+
+      old.className = "glyph outgoing";
+      next.className = "glyph incoming";
+
+      cell.replaceChildren(old, next);
+
+      old.addEventListener(
+        "animationend",
+        () => old.remove(),
+        { once: true }
+      );
+
+    } else {
+
+      cell.replaceChildren(next);
+
+    }
+
+  });
+}
+
+/* Read actual local device time */
+
+function update() {
+
+  if (testing) return;
+
+  const now = new Date();
+
+  draw(
+    now.getHours(),
+    now.getMinutes()
+  );
+}
+
+/* Stop the animation demonstration */
+
+function stopTest() {
+
+  timers.forEach(clearTimeout);
+
+  timers = [];
+
+  testing = false;
+
+  test.textContent = "Test animation";
+}
+
+/* Update format button appearance */
+
+function buttons() {
+
+  [12, 24].forEach(n => {
+
+    const b = document.getElementById("b" + n);
+
+    b.classList.toggle("active", n === mode);
+
+    b.setAttribute(
+      "aria-pressed",
+      String(n === mode)
+    );
+
+  });
+}
+
+/* Change the time format */
+
+[12, 24].forEach(n => {
+
+  document.getElementById("b" + n).onclick = () => {
+
+    stopTest();
+
+    mode = n;
+
+    try {
+
+      localStorage.setItem(
+        "precisionClockFormat",
+        String(n)
+      );
+
+    } catch (e) {}
+
+    buttons();
+
+    update();
+  };
+
+});
+
+/* Test the overlapping hour transition */
+
+test.onclick = () => {
+
+  stopTest();
+
+  testing = true;
+
+  test.textContent = "Testing overlap...";
+
+  draw(17, 59, false);
+
+  timers.push(
+    setTimeout(() => {
+      draw(18, 0);
+    }, 1000)
+  );
+
+  // Automatically return to actual time.
+
+  timers.push(
+    setTimeout(() => {
+      stopTest();
+      update();
+    }, 3500)
+  );
+};
+
+/* Resynchronize after sleep or tab switching */
+
+document.addEventListener(
+  "visibilitychange",
+  () => {
+    if (!document.hidden) update();
+  }
+);
+
+window.addEventListener("focus", update);
+window.addEventListener("pageshow", update);
+
+/* Start the live clock */
+
+buttons();
+update();
+setInterval(update, 100);
+
+</script>
+
+</body>
+</html>
