@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 Segment Digital Clock</title>
+
+<style>
+body {
+  background: #111;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.clock {
+  background: #080808;
+  border: 3px solid #333;
+  border-radius: 18px;
+  padding: 25px;
+  width: 90%;
+  max-width: 650px;
+  box-shadow: 0 0 25px #000;
+  box-sizing: border-box;
+}
+
+svg {
+  width: 100%;
+  height: auto;
+}
+
+.segment {
+  fill: #301010;
+}
+
+.segment.on {
+  fill: #ff2929;
+  filter: drop-shadow(0 0 4px #ff0000);
+}
+
+.colon {
+  fill: #ff2929;
+}
+
+.period {
+  fill: #301010;
+  font: bold 22px monospace;
+}
+
+.period.on {
+  fill: #ff2929;
+}
+
+#date {
+  text-align: center;
+  color: #ff2929;
+  font: 16px monospace;
+  margin-top: 15px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="clock">
+  <svg id="display" viewBox="0 0 550 110">
+    <g id="digits"></g>
+
+    <circle class="colon" cx="155" cy="35" r="5"/>
+    <circle class="colon" cx="155" cy="75" r="5"/>
+
+    <circle class="colon" cx="324" cy="35" r="5"/>
+    <circle class="colon" cx="324" cy="75" r="5"/>
+
+    <text id="am" class="period" x="500" y="35">AM</text>
+    <text id="pm" class="period" x="500" y="80">PM</text>
+  </svg>
+
+  <div id="date"></div>
+</div>
+
+<script>
+const shapes = [
+  "10,2 54,2 62,9 54,16 10,16 2,9",
+  "56,19 64,11 71,19 71,46 64,53 56,46",
+  "56,64 64,57 71,64 71,91 64,99 56,91",
+  "10,94 54,94 62,101 54,108 10,108 2,101",
+  "0,64 7,57 14,64 14,91 7,99 0,91",
+  "0,19 7,11 14,19 14,46 7,53 0,46",
+  "10,48 54,48 62,55 54,62 10,62 2,55"
+];
+
+const numbers = [
+  "abcdef",
+  "bc",
+  "abdeg",
+  "abcdg",
+  "bcfg",
+  "acdfg",
+  "acdefg",
+  "abc",
+  "abcdefg",
+  "abcdfg"
+];
+
+const positions = [0, 77, 169, 246, 338, 415];
+const letters = "abcdefg";
+const digits = [];
+const ns = "http://www.w3.org/2000/svg";
+
+positions.forEach(x => {
+  const group = document.createElementNS(ns, "g");
+  group.setAttribute("transform", `translate(${x},0)`);
+
+  const segments = shapes.map(shape => {
+    const polygon = document.createElementNS(ns, "polygon");
+    polygon.setAttribute("points", shape);
+    polygon.setAttribute("class", "segment");
+    group.appendChild(polygon);
+    return polygon;
+  });
+
+  document.getElementById("digits").appendChild(group);
+  digits.push(segments);
+});
+
+function updateClock() {
+  const now = new Date();
+
+  let hours = now.getHours();
+  const isPM = hours >= 12;
+
+  hours = hours % 12 || 12;
+
+  const pad = n => String(n).padStart(2, "0");
+
+  const time =
+    pad(hours) +
+    pad(now.getMinutes()) +
+    pad(now.getSeconds());
+
+  digits.forEach((segments, i) => {
+    segments.forEach((segment, j) => {
+      const active = numbers[Number(time[i])]
+        .includes(letters[j]);
+
+      segment.setAttribute(
+        "class",
+        active ? "segment on" : "segment"
+      );
+    });
+  });
+
+  document.getElementById("am")
+    .classList.toggle("on", !isPM);
+
+  document.getElementById("pm")
+    .classList.toggle("on", isPM);
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>
